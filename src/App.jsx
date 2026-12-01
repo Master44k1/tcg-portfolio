@@ -6,6 +6,7 @@ import { LANGS, defaultLang, makeT } from './i18n.js';
 import { ACCENTS, applyTheme } from './theme.js';
 import { getAllPhotos, setPhoto, deletePhoto, fileToDataUrl } from './photos.js';
 import PriceChart from './PriceChart.jsx';
+import Icon from './Icon.jsx';
 import ProductIcon from './ProductIcon.jsx';
 import { loadHistories, priceAt, clearHistoryCache } from './history.js';
 import { catLabel, setCategoryLang } from './names-de.js';
@@ -165,19 +166,22 @@ export default function App() {
     <div className="app">
       <AnimatedBg kind={bg} />
       <header className="top">
-        <div>
+        <div className="hero">
           <div className="label">{t('portfolioValue')}</div>
           <div className="big">{eur(totals.value)}</div>
-          <div className={!totals.cost ? 'sub' : totals.pl >= 0 ? 'up' : 'down'}>
-            {totals.cost ? `${eur(totals.pl)} ${pct(totals.plPct)}` : t('noBuyPrices')}
+          {totals.cost ? (
+            <span className={`pill ${totals.pl >= 0 ? 'up' : 'down'}`}>{totals.pl >= 0 ? '▲' : '▼'} {eur(totals.pl)} · {pct(totals.plPct)}</span>
+          ) : (
+            <div className="sub">{t('noBuyPrices')}</div>
+          )}
+          <div className="meta">
+            {t('products', { n: totals.items })} · {t('cost', { v: eur(totals.cost) })}
+            {gameInfo && <> · {t('pricesFrom', { d: fmtDate(gameInfo.createdAt) })}</>}
           </div>
         </div>
-        <div className="meta">
-          <div>{t('products', { n: totals.items })}</div>
-          <div>{t('cost', { v: eur(totals.cost) })}</div>
-          {gameInfo && <div>{t('pricesFrom', { d: fmtDate(gameInfo.createdAt) })}</div>}
-          <button className="primary scan-top" onClick={() => go('add', 'scan')}>{t('scan')}</button>
-        </div>
+        <button className="primary scan-top" onClick={() => go('add', 'scan')} aria-label={t('scan')}>
+          <Icon name="scan" /> <span>{t('scan')}</span>
+        </button>
       </header>
       {gameInfo?.sample && <div className="banner">{t('sampleData')}</div>}
       {loadError && <div className="banner bad">{t('loadFailed', { e: loadError })}</div>}
@@ -191,7 +195,7 @@ export default function App() {
 
       <nav className="tabs">
         {[['portfolio', 'tabPortfolio'], ['market', 'tabMarket'], ['add', 'tabAdd'], ['settings', 'tabSettings']].map(([k, label]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{t(label)}</button>
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}><Icon name={k} /><span>{t(label)}</span></button>
         ))}
       </nav>
     </div>
@@ -203,21 +207,23 @@ function AnimatedBg({ kind }) {
   const items = useMemo(() => {
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    return Array.from({ length: kind === 'sparkle' ? 46 : 12 }, () => ({ x: rnd() * 100, y: rnd() * 100, d: 4 + rnd() * 10, delay: -rnd() * 20, s: 0.6 + rnd() * 0.9, r: rnd() * 40 - 20 }));
+    return Array.from({ length: kind === 'sparkle' ? 60 : 14 }, () => ({ x: rnd() * 100, y: rnd() * 100, d: 4 + rnd() * 10, delay: -rnd() * 30, s: 0.6 + rnd() * 0.9, r: rnd() * 40 - 20 }));
   }, [kind]);
-  if (!['aurora', 'sparkle', 'float', 'waves'].includes(kind)) return null;
+  if (kind === 'plain') return null;
+  const wave = (n, top) => (
+    <svg key={`${top ? 't' : 'b'}${n}`} className={`wave w${n} ${top ? 'top' : ''}`} viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,60 C150,110 450,10 600,60 C750,110 1050,10 1200,60 L1200,120 L0,120 Z" /></svg>
+  );
+  // Ebene über den ganzen Bildschirm (auch hinter Statusleiste und Menüleiste)
   return (
     <div className={`anim-bg ${kind}`} aria-hidden="true">
-      {kind === 'aurora' && <><i className="blob b1" /><i className="blob b2" /><i className="blob b3" /></>}
+      {kind === 'aurora' && <><i className="blob b1" /><i className="blob b2" /><i className="blob b3" /><i className="blob b4" /></>}
       {kind === 'sparkle' && items.map((p, i) => (
-        <i key={i} className="star" style={{ left: `${p.x}%`, top: `${p.y}%`, animationDuration: `${2 + p.d / 3}s`, animationDelay: `${p.delay / 4}s`, transform: `scale(${p.s})` }} />
+        <i key={i} className="star" style={{ left: `${p.x}%`, top: `${p.y}%`, animationDuration: `${2 + p.d / 3}s`, animationDelay: `${p.delay / 4}s`, '--s': p.s }} />
       ))}
       {kind === 'float' && items.map((p, i) => (
-        <i key={i} className="fcard" style={{ left: `${p.x}%`, animationDuration: `${14 + p.d * 2}s`, animationDelay: `${p.delay}s`, '--r': `${p.r}deg`, '--s': p.s }} />
+        <i key={i} className="fcard" style={{ left: `${p.x}%`, animationDuration: `${16 + p.d * 2}s`, animationDelay: `${p.delay}s`, '--r': `${p.r}deg`, '--s': p.s }} />
       ))}
-      {kind === 'waves' && [1, 2, 3].map((n) => (
-        <svg key={n} className={`wave w${n}`} viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,60 C150,110 450,10 600,60 C750,110 1050,10 1200,60 L1200,120 L0,120 Z" /></svg>
-      ))}
+      {kind === 'waves' && <>{[1, 2, 3].map((n) => wave(n, false))}{[1, 2].map((n) => wave(n, true))}</>}
     </div>
   );
 }
@@ -378,9 +384,9 @@ function Portfolio({ t, rows, history, update, catalogs, portfolioSeries, chartR
           </span>
         </div>
       )}
-      <div className="row between">
+      <div className="row between list-head">
         <span className="label">{t(PRICE_FIELDS[field])} · Cardmarket</span>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('sort')}>
+        <select className="auto" value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('sort')}>
           <option value="value">{t('byValue')}</option>
           <option value="pl">{t('byProfit')}</option>
           <option value="name">{t('byName')}</option>
@@ -393,45 +399,50 @@ function Portfolio({ t, rows, history, update, catalogs, portfolioSeries, chartR
           const pkey = photoKey(r.game, r.productId);
           return (
             <li key={r.id} className={`card holding ${active === r.id ? 'active' : ''}`}>
-              <div className="row top-align tap" role="button" tabIndex={0} onClick={() => { setActive(active === r.id ? null : r.id); setConfirmDel(null); }} onKeyDown={(e) => e.key === 'Enter' && setActive(active === r.id ? null : r.id)}>
-                <Thumb src={photos[pkey] || r.product?.image} name={r.display} category={r.category} size={56} />
+              <div className="row tap" role="button" tabIndex={0} onClick={() => { setActive(active === r.id ? null : r.id); setConfirmDel(null); }} onKeyDown={(e) => e.key === 'Enter' && setActive(active === r.id ? null : r.id)}>
+                <Thumb src={photos[pkey] || r.product?.image} name={r.display} category={r.category} size={52} />
                 <div className="grow">
-                  <div className="name">{r.display}</div>
-                  <div className="sub">{catLabel(r.category)}{r.buyDate ? ` · ${t('bought', { d: fmtDate(r.buyDate) })}` : ''}</div>
+                  <div className="name clamp">{r.display}</div>
+                  <div className="sub">
+                    {r.qty} × {eur(r.unit)}
+                  </div>
                 </div>
                 <div className="right">
                   <div className="name">{eur(r.value)}</div>
-                  {pl != null && r.cost > 0 && <div className={pl >= 0 ? 'up' : 'down'}>{eur(pl)} {pct((pl / r.cost) * 100)}</div>}
+                  {pl != null && r.cost > 0 && <div className={`small ${pl >= 0 ? 'up' : 'down'}`}>{pct((pl / r.cost) * 100)}</div>}
                 </div>
-              </div>
-              <div className="row between sub">
-                <span>{r.qty} × {eur(r.unit)} {r.buyPrice ? `(${t('buyShort', { v: eur(r.buyPrice) })})` : ''}</span>
-                <span className="row gap">
-                  <a href={cardmarketUrl(urlNameOf(r.game), r.name)} target="_blank" rel="noreferrer">Cardmarket</a>
-                  <button className="link" onClick={() => setOpenChart(openChart === r.id ? null : r.id)}>{t('showHistory')}</button>
-                  <button className="link" onClick={() => setEditing(editing === r.id ? null : r.id)}>{t('edit')}</button>
-                </span>
               </div>
               {active === r.id && (
                 <div className="quick">
-                  <div className="stepper">
-                    <button aria-label="−" onClick={() => (r.qty <= 1 ? setConfirmDel(r.id) : changeQty(r.id, -1))}>−</button>
-                    <span className="qty">{r.qty}</span>
-                    <button aria-label="+" onClick={() => changeQty(r.id, 1)}>+</button>
+                  <div className="sub detail">
+                    {[catLabel(r.category), r.buyPrice ? t('buyShort', { v: eur(r.buyPrice) }) : '', r.buyDate ? t('bought', { d: fmtDate(r.buyDate) }) : ''].filter(Boolean).join(' · ')}
+                    {pl != null && r.cost > 0 && <> · <span className={pl >= 0 ? 'up' : 'down'}>{pl >= 0 ? '+' : ''}{eur(pl)}</span></>}
                   </div>
-                  {confirmDel === r.id ? (
-                    <span className="row gap">
-                      <span className="sub">{t('confirmRemove')}</span>
-                      <button className="danger" onClick={() => { update((s) => ({ ...s, holdings: s.holdings.filter((h) => h.id !== r.id) })); setActive(null); }}>{t('yesRemove')}</button>
-                      <button className="ghost" onClick={() => setConfirmDel(null)}>{t('cancel')}</button>
-                    </span>
-                  ) : (
-                    <button className="danger" onClick={() => setConfirmDel(r.id)}>{t('remove')}</button>
-                  )}
+                  <div className="row between wrap gap">
+                    <div className="stepper">
+                      <button aria-label="−" onClick={() => (r.qty <= 1 ? setConfirmDel(r.id) : changeQty(r.id, -1))}>−</button>
+                      <span className="qty">{r.qty}</span>
+                      <button aria-label="+" onClick={() => changeQty(r.id, 1)}>+</button>
+                    </div>
+                    {confirmDel === r.id ? (
+                      <span className="row gap">
+                        <span className="sub">{t('confirmRemove')}</span>
+                        <button className="danger" onClick={() => { update((s) => ({ ...s, holdings: s.holdings.filter((h) => h.id !== r.id) })); setActive(null); }}>{t('yesRemove')}</button>
+                        <button className="ghost" onClick={() => setConfirmDel(null)}>{t('cancel')}</button>
+                      </span>
+                    ) : (
+                      <button className="danger ghost" onClick={() => setConfirmDel(r.id)}>{t('remove')}</button>
+                    )}
+                  </div>
+                  <div className="actions">
+                    <button className={openChart === r.id ? 'on' : ''} onClick={() => setOpenChart(openChart === r.id ? null : r.id)}>{t('showHistory')}</button>
+                    <button className={editing === r.id ? 'on' : ''} onClick={() => setEditing(editing === r.id ? null : r.id)}>{t('edit')}</button>
+                    <a className="button" href={cardmarketUrl(urlNameOf(r.game), r.name)} target="_blank" rel="noreferrer">Cardmarket ↗</a>
+                  </div>
                 </div>
               )}
-              {openChart === r.id && <ProductHistory t={t} game={r.game} id={r.productId} range={chartRange} setRange={setChartRange} buyPrice={r.buyPrice} />}
-              {editing === r.id && (
+              {active === r.id && openChart === r.id && <ProductHistory t={t} game={r.game} id={r.productId} range={chartRange} setRange={setChartRange} buyPrice={r.buyPrice} />}
+              {active === r.id && editing === r.id && (
                 <EditHolding t={t} holding={r} update={update} folders={folders} onClose={() => setEditing(null)}>
                   <PhotoButtons t={t} pkey={pkey} photos={photos} savePhoto={savePhoto} savePhotoUrl={savePhotoUrl} removePhoto={removePhoto} name={`${r.name} ${r.category}`} />
                 </EditHolding>
