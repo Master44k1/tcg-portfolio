@@ -633,9 +633,11 @@ function AddProduct({ t, catalog, catalogs, state, update, field, onDone, startS
     setPicked(null);
     setOcr({ busy: true });
     try {
-      const { readText, matchProducts } = await import('./ocr.js');
-      const text = await readText(file);
-      setOcr({ busy: false, text, matches: matchProducts(catalog.list, text), file });
+      const { recognize } = await import('./ocr.js');
+      // alle Spiele durchsuchen (z. B. Cyberpunk-Produkt bei eingestelltem Pokémon)
+      const all = catalogs ? Object.values(catalogs).flatMap((c) => c.list) : catalog.list;
+      const { text, matches } = await recognize(file, all, () => setOcr({ busy: true, rotated: true }));
+      setOcr({ busy: false, text, matches, file });
     } catch (err) {
       setOcr({ busy: false, text: '', matches: [], error: String(err?.message || err) });
     }
@@ -687,7 +689,7 @@ function AddProduct({ t, catalog, catalogs, state, update, field, onDone, startS
       {ean && <div className="sub">{t('scanned', { c: ean })}</div>}
       {ocr && !picked && (
         <div className="card stack">
-          {ocr.busy ? <p className="sub">{t('reading')}</p> : (
+          {ocr.busy ? <p className="sub">{t(ocr.rotated ? 'readingRotated' : 'reading')}</p> : (
             <>
               {ocr.matches?.length ? (
                 <>
@@ -695,7 +697,7 @@ function AddProduct({ t, catalog, catalogs, state, update, field, onDone, startS
                   <ul className="list">
                     {ocr.matches.map((p) => (
                       <li key={p.id}>
-                        <button className="result" onClick={() => pick(p)}>
+                        <button className="result" data-en={p.name} onClick={() => pick(p)}>
                           <Thumb src={photos[photoKey(p.game, p.id)] || p.image} name={nm(p)} category={p.category} size={44} />
                           <span className="grow"><span className="name">{nm(p)}</span><span className="sub">{catLabel(p.category)}</span></span>
                           <span>{eur(priceOf(p, field))}</span>
