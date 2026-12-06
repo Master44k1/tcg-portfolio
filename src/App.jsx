@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Scanner from './Scanner.jsx';
 import { load, save, uid, today, validateImport } from './store.js';
-import { loadIndex, loadGame, priceOf, search, cardmarketUrl, eur, pct, change, fmtDate, setLocale, PRICE_FIELDS } from './data.js';
+import { loadIndex, loadGame, priceOf, search, normSearch, cardmarketUrl, eur, pct, change, fmtDate, setLocale, PRICE_FIELDS } from './data.js';
 import { LANGS, defaultLang, makeT } from './i18n.js';
 import { ACCENTS, applyTheme } from './theme.js';
 import { getAllPhotos, setPhoto, deletePhoto, fileToDataUrl } from './photos.js';
@@ -520,7 +520,7 @@ function Market({ t, rows, catalog, photos, game, games, setGame, nm, urlNameOf,
     } else {
       list = catalog.list.filter((p) => p.prices.trend >= min && p.prices.avg30).map((p) => ({ p, buy: null }));
     }
-    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = normSearch(q).trim().split(' ').filter(Boolean);
     if (terms.length) list = list.filter(({ p }) => terms.every((w) => p.search.includes(w)));
     const out = list.map(({ p, buy }) => {
       const now = p.prices.trend;
